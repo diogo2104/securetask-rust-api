@@ -4,3 +4,18 @@
 .vscode/
 *.log
 .DS_Store
+
+# Configurações locais e segredos
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+.DS_Store
+Thumbs.db
