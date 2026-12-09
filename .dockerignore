@@ -1,5 +1,21 @@
 target
-.git 
+.git
 .github
-.env     
-README.md  
+.env
+README.md
+
+# Never send local credentials to the Docker build context
+**/.env
+**/.env.*
+**/.envrc
+**/.envrc.local
+**/*.pem
+**/*.key
+**/*.p8
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/.netrc
+**/*.dump
+**/*.sql.gz
