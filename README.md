@@ -24,7 +24,7 @@ cd securetask-rust-api
 cp .env.example .env
 ```
 
-No PowerShell, use `Copy-Item .env.example .env`. Configure um `JWT_SECRET` aleatório com no mínimo 32 bytes. Os valores do exemplo são destinados ao desenvolvimento local; nunca use credenciais reais no arquivo versionado.
+No PowerShell, use `Copy-Item .env.example .env`. Configure um `JWT_SECRET` aleatório com no mínimo 32 bytes. Os valores do exemplo são destinados ao desenvolvimento local; substitua o segredo de demonstração por um segredo aleatório e exclusivo (por exemplo, gerado com `openssl rand -hex 32`). Nunca use credenciais reais no arquivo versionado. O Compose exige JWT_SECRET configurado e publica as portas da API e do PostgreSQL apenas em 127.0.0.1 nesta proposta.
 
 ```sh
 docker compose up --build
@@ -52,6 +52,10 @@ curl -X POST http://localhost:8080/api/v1/auth/register \
 
 Faça login em `/api/v1/auth/login` com os dados cadastrados. Use o `access_token` retornado no cabeçalho `Authorization: Bearer SEU_TOKEN` para acessar as rotas protegidas.
 
+## Atualização parcial de tarefas
+
+Em PATCH, omitir `description` preserva o valor anterior; enviar `"description": null` remove a descrição; enviar texto altera o valor. Apenas o proprietário pode ler, alterar ou excluir sua tarefa.
+
 ## Testes e qualidade
 Com PostgreSQL disponível e `DATABASE_URL` configurada:
 
@@ -61,7 +65,7 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all
 ```
 
-Para testes unitários: `cargo test --lib`. A CI está em `.github/workflows/ci.yml`. A existência do workflow não significa que a última execução tenha sido aprovada; consulte a aba Actions.
+Para testes unitários: `cargo test --lib`. A revisão acrescenta testes de serialização PATCH, JWT (assinatura, expiração e emissor), requisições sem credenciais e isolamento de leitura, alteração, listagem e exclusão entre contas. Eles ainda precisam ser executados em ambiente Rust compatível. A CI está em `.github/workflows/ci.yml`. A existência do workflow não significa que a última execução tenha sido aprovada; consulte a aba Actions.
 
 ## Estrutura
 - `src/handlers/`: handlers HTTP.
@@ -79,6 +83,6 @@ Para testes unitários: `cargo test --lib`. A CI está em `.github/workflows/ci.
 - O container da API utiliza usuário sem privilégios conforme a configuração documentada.
 
 ## Antes de produção
-Validar testes, configurar TLS, segredos fortes, rate limiting, backups, observabilidade e políticas de acesso. Não reutilizar credenciais de desenvolvimento. Esta aplicação é uma demonstração técnica, não uma certificação de segurança.
+Validar testes, configurar TLS, segredos fortes, rate limiting, backups, observabilidade e políticas de acesso. O SQLx está configurado com `tls-none`; não use essa configuração em uma conexão remota que exija TLS. Habilite um backend TLS compatível e valide a conexão antes da implantação. Limites de tentativas e concorrência de Argon2, rotação/revogação de JWT, paginação além dos 100 primeiros registros e geração de Cargo.lock reproduzível ainda são pendências. O ambiente Compose é exclusivamente para desenvolvimento local. Não reutilizar credenciais de desenvolvimento. Esta aplicação é uma demonstração técnica, não uma certificação de segurança.
 
 **Autor:** Diogo Alessandro de Paula.
