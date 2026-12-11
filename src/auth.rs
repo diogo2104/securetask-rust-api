@@ -1,8 +1,8 @@
 use std::{
     sync::OnceLock,
     time::{SystemTime, UNIX_EPOCH},
-};  
-   
+};
+
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use axum::{
     extract::{FromRef, FromRequestParts},
@@ -144,5 +144,51 @@ where
         Ok(Self {
             id: decode_token(token, &state)?,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sqlx::postgres::PgPoolOptions;
+
+    fn state(secret: &str) -> AppState {
+        let pool = PgPoolOptions::new()
+            .connect_lazy("postgres://test:test@127.0.0.1/test")
+            .unwrap();
+        AppState::new(pool, secret.to_owned(), 15)
+    }
+
+    #[tokio::test]
+    async fn valid_token_and_wrong_signature() {
+        let state_a = state("test-only-secret-aaaaaaaaaaaaaaaaaaaa");
+        let state_b = state("test-only-secret-bbbbbbbbbbbbbbbbbbbb");
+        let id = Uuid::new_v4();
+        let token = create_token(id, &state_a).unwrap();
+        assert_eq!(decode_token(&token, &state_a).unwrap(), id);
+        assert!(decode_token(&token, &state_b).is_err());
+        assert!(decode_token("malformed", &state_a).is_err());
+    }
+
+    #[tokio::test]
+    async fn rejects_expired_and_wrong_issuer() {
+        ensure_crypto_provider();
+        let state = state("test-only-secret-aaaaaaaaaaaaaaaaaaaa");
+        let now = unix_timestamp().unwrap();
+        for (issuer, expiration) in [("securetask-api", now - 60), ("wrong-issuer", now + 60)] {
+            let claims = Claims {
+                sub: Uuid::new_v4(),
+                iat: now - 120,
+                exp: expiration,
+                iss: issuer.into(),
+            };
+            let token = encode(
+                &Header::new(Algorithm::HS256),
+                &claims,
+                &EncodingKey::from_secret(state.jwt_secret.as_bytes()),
+            )
+            .unwrap();
+            assert!(decode_token(&token, &state).is_err());
+        }
     }
 }

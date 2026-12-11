@@ -54,7 +54,9 @@ impl IntoResponse for AppError {
 
 impl From<sqlx::Error> for AppError {
     fn from(error: sqlx::Error) -> Self {
-        tracing::error!(error = %error, "database operation failed");
+        // Database diagnostics may contain query data or identifiers.
+        let sqlstate = error.as_database_error().and_then(|db| db.code());
+        tracing::error!(sqlstate = ?sqlstate, "database operation failed");
         Self::Internal
     }
 }
