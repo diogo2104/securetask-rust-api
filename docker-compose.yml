@@ -13,13 +13,13 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
 
   api:
     build: .
     environment:
       DATABASE_URL: postgres://securetask:securetask@db:5432/securetask
-      JWT_SECRET: ${JWT_SECRET:?define JWT_SECRET in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set a unique JWT_SECRET in your local environment}
       JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-15}
       PORT: 8080
       RUST_LOG: ${RUST_LOG:-securetask_api=info,tower_http=info}
@@ -27,7 +27,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     restart: unless-stopped
 
 volumes:
