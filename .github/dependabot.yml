@@ -13,6 +13,11 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+    groups:
+      http-runtime:
+        applies-to: version-updates
+        patterns: ["axum","http","tokio","tower","tower-http"]
+        update-types: ["patch"]
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
