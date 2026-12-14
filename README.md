@@ -31,7 +31,16 @@ docker compose up --build
 curl http://localhost:8080/health
 ```
 
-API local: http://localhost:8080. A resposta esperada do health check é `{"status":"ok"}`.
+API local: http://localhost:8080. A resposta esperada do health check é `{"status":"ok"}` quando o PostgreSQL responde à consulta `SELECT 1`. A branch principal original publica as portas sem restrição de interface; a revisão usa loopback.
+
+### Configuração e contrato
+
+- `DATABASE_URL`: conexão PostgreSQL para execução direta do processo Rust. O Compose da branch principal utiliza uma conexão interna de desenvolvimento.
+- `JWT_SECRET`: mínimo de 32 bytes, exclusivo por ambiente.
+- `JWT_TTL_MINUTES`: inteiro de 1 a 1440, padrão 15.
+- `PORT`: porta do processo, padrão 8080.
+
+O manifesto SQLx utiliza `tls-none`; não implante com banco remoto que exija TLS sem habilitar e validar o suporte correspondente. O lockfile Cargo ainda precisa ser gerado e validado. Consulte [arquitetura e critérios de validação](docs/architecture-overview.md).
 
 ## Endpoints
 | Método | Endpoint | Autenticação |
