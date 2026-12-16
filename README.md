@@ -95,3 +95,9 @@ Para testes unitários: `cargo test --lib`. A revisão acrescenta testes de seri
 Validar testes, configurar TLS, segredos fortes, rate limiting, backups, observabilidade e políticas de acesso. O SQLx está configurado com `tls-none`; não use essa configuração em uma conexão remota que exija TLS. Habilite um backend TLS compatível e valide a conexão antes da implantação. Limites de tentativas e concorrência de Argon2, rotação/revogação de JWT, paginação além dos 100 primeiros registros e geração de Cargo.lock reproduzível ainda são pendências. O ambiente Compose é exclusivamente para desenvolvimento local. Não reutilizar credenciais de desenvolvimento. Esta aplicação é uma demonstração técnica, não uma certificação de segurança.
 
 **Autor:** Diogo Alessandro de Paula.
+
+## Configuração segura do Docker Compose (proposta em revisão)
+
+Antes de executar `docker compose up --build`, defina `POSTGRES_PASSWORD` no ambiente do terminal ou em um arquivo `.env` local ignorado pelo Git. Use uma senha exclusiva e forte (por exemplo, 64 caracteres hexadecimais, seguros para o formato da URL PostgreSQL); mantenha também `JWT_SECRET` exclusivo. A variável `DATABASE_URL` para execução direta deve ser configurada separadamente; não publique o valor. O Compose desta revisão rejeita senha ausente ou vazia. Exemplo para criar uma senha local (não cole a saída no Git): `openssl rand -hex 32`.
+
+Em instalações existentes, alterar a variável não redefine automaticamente a senha do usuário no volume PostgreSQL. Faça backup e coordene a rotação da credencial no banco antes de alterar o ambiente; não remova volumes para corrigir autenticação. Esta mudança está sujeita à validação de inicialização e conexão com Docker/PostgreSQL.
