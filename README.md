@@ -1,5 +1,11 @@
 # SecureTask API
 
+**Resumo técnico:** API REST demonstrativa Rust/Axum com PostgreSQL, JWT e Argon2id.
+
+**Para revisão de código:** [Arquitetura](docs/architecture-overview.md) · [Segurança](SECURITY.md) · [Revisão em andamento](https://github.com/diogo2104/securetask-rust-api/pull/5) · [CI](https://github.com/diogo2104/securetask-rust-api/actions)
+
+**Validação (17/12/2026):** A revisão propõe reforços de autenticação e configuração; Cargo.lock, build, PostgreSQL e TLS pendentes. As alterações do PR não equivalem a uma versão homologada.
+
 Demonstração técnica de backend REST em Rust para gerenciamento privado de tarefas, com foco em autenticação, autorização e segurança.
 
 ## Funcionalidades documentadas
