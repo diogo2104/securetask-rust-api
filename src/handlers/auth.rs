@@ -59,7 +59,10 @@ pub async fn login(
     State(state): State<AppState>,
     Json(payload): Json<LoginRequest>,
 ) -> Result<Json<AuthResponse>, AppError> {
-    let email = normalize_email(&payload.email)?;
+    let email = normalize_email(&payload.email).map_err(|_| AppError::Unauthorized)?;
+    if payload.password.is_empty() || payload.password.len() > 128 {
+        return Err(AppError::Unauthorized);
+    }
 
     let user = sqlx::query_as::<_, UserCredentials>(
         "SELECT id, password_hash FROM users WHERE email = $1",
@@ -116,7 +119,7 @@ fn normalize_email(value: &str) -> Result<String, AppError> {
 fn validate_password(value: &str) -> Result<(), AppError> {
     if value.len() < 12 || value.len() > 128 {
         return Err(AppError::BadRequest(
-            "password must contain 12 to 128 characters".into(),
+            "password must contain 12 to 128 UTF-8 bytes".into(),
         ));
     }
 
@@ -132,7 +135,6 @@ fn validate_password(value: &str) -> Result<(), AppError> {
 
     Ok(())
 }
-
 
 #[cfg(test)]
 mod tests {

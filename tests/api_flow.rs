@@ -143,4 +143,104 @@ async fn complete_authenticated_task_flow(pool: PgPool) {
         .unwrap();
 
     assert_eq!(forbidden_read.status(), StatusCode::NOT_FOUND);
+
+    // Neither writes nor deletes by a different account may modify this task.
+    let uri = format!("/api/v1/tasks/{task_id}");
+    for (method, body) in [
+        ("PATCH", Body::from(r#"{"title":"unauthorized change"}"#)),
+        ("DELETE", Body::empty()),
+    ] {
+        let response = app.clone().oneshot(
+            Request::builder()
+                .method(method)
+                .uri(uri.as_str())
+                .header(header::AUTHORIZATION, format!("Bearer {second_token}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(body)
+                .unwrap(),
+        ).await.unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+
+    let other_list = app.clone().oneshot(
+        Request::builder()
+            .uri("/api/v1/tasks")
+            .header(header::AUTHORIZATION, format!("Bearer {second_token}"))
+            .body(Body::empty())
+            .unwrap(),
+    ).await.unwrap();
+    assert_eq!(other_list.status(), StatusCode::OK);
+    assert_eq!(json_body(other_list).await, json!([]));
+
+    let owner_read = app.clone().oneshot(
+        Request::builder()
+            .uri(uri.as_str())
+            .header(header::AUTHORIZATION, format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap(),
+    ).await.unwrap();
+    assert_eq!(owner_read.status(), StatusCode::OK);
+    assert_eq!(json_body(owner_read).await["title"], "Review ownership");
+
+    let clear = app.clone().oneshot(
+        Request::builder()
+            .method("PATCH")
+            .uri(uri.as_str())
+            .header(header::AUTHORIZATION, format!("Bearer {token}"))
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(r#"{"description":null}"#))
+            .unwrap(),
+    ).await.unwrap();
+    assert_eq!(clear.status(), StatusCode::OK);
+    let cleared = json_body(clear).await;
+    assert!(cleared["description"].is_null());
+    assert_eq!(cleared["title"], "Review ownership");
+
+    let deleted = app.clone().oneshot(
+        Request::builder()
+            .method("DELETE")
+            .uri(uri.as_str())
+            .header(header::AUTHORIZATION, format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap(),
+    ).await.unwrap();
+    assert_eq!(deleted.status(), StatusCode::NO_CONTENT);
+
+    let missing = app.clone().oneshot(
+        Request::builder()
+            .uri(uri.as_str())
+            .header(header::AUTHORIZATION, format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap(),
+    ).await.unwrap();
+    assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn protected_routes_reject_missing_and_invalid_credentials_without_db() {
+    let pool = sqlx::postgres::PgPoolOptions::new()
+        .connect_lazy("postgres://test:test@127.0.0.1/test")
+        .unwrap();
+    let app = routes::router(test_state(pool));
+    for (method, uri) in [
+        ("GET", "/api/v1/users/me"),
+        ("GET", "/api/v1/tasks"),
+        ("POST", "/api/v1/tasks"),
+        ("PATCH", "/api/v1/tasks/00000000-0000-0000-0000-000000000001"),
+        ("DELETE", "/api/v1/tasks/00000000-0000-0000-0000-000000000001"),
+    ] {
+        for credential in [None, Some("Bearer invalid")] {
+            let mut request = Request::builder()
+                .method(method)
+                .uri(uri)
+                .header(header::CONTENT_TYPE, "application/json");
+            if let Some(value) = credential {
+                request = request.header(header::AUTHORIZATION, value);
+            }
+            let response = app.clone().oneshot(
+                request.body(Body::from("{}")).unwrap(),
+            ).await.unwrap();
+            assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        }
+    }
 }

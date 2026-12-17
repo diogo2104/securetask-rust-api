@@ -1,6 +1,6 @@
 use std::env;
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Config {
     pub database_url: String,
     pub jwt_secret: String,
@@ -16,7 +16,7 @@ impl Config {
         let jwt_secret = env::var("JWT_SECRET")
             .map_err(|_| "JWT_SECRET is required".to_string())?;
 
-        if jwt_secret.as_bytes().len() < 32 {
+        if jwt_secret.len() < 32 || jwt_secret.trim().is_empty() {
             return Err("JWT_SECRET must contain at least 32 bytes".into());
         }
 
@@ -33,6 +33,14 @@ impl Config {
             .unwrap_or_else(|_| "8080".into())
             .parse::<u16>()
             .map_err(|_| "PORT must be a valid u16".to_string())?;
+
+        if port == 0 {
+            return Err("PORT must be between 1 and 65535".into());
+        }
+
+        if database_url.trim().is_empty() {
+            return Err("DATABASE_URL must not be empty".into());
+        }
 
         Ok(Self {
             database_url,
