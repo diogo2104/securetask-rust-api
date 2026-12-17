@@ -19,3 +19,15 @@
 *.keystore
 .DS_Store
 Thumbs.db
+
+# GitHub Master: prevent accidental local credential tracking
+.envrc
+.envrc.*
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+.netrc
+.pypirc
+credentials.json
+*.p8
